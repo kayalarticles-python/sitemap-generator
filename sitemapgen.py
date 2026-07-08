@@ -3,7 +3,7 @@ from bs4 import BeautifulSoup
 from urllib.parse import urljoin, urlparse
 from collections import deque
 
-START_URL = "website_URL here"
+START_URL = "https://example.com/"
 
 headers = {
     "User-Agent": "Mozilla/5.0"
