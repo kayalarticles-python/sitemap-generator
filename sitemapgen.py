@@ -2,6 +2,8 @@ import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin, urlparse
 from collections import deque
+from xml.etree.ElementTree import Element, SubElement, ElementTree
+from datetime import datetime
 
 START_URL = "https://example.com/"
 
@@ -36,7 +38,7 @@ while queue:
             link = urljoin(url, a["href"])
             parsed = urlparse(link)
 
-            # Remove fragments (#section)
+            # Remove fragments
             clean = parsed._replace(fragment="").geturl()
 
             # Stay on same domain
@@ -47,8 +49,50 @@ while queue:
     except Exception as e:
         print(e)
 
+# -----------------------------
+# Save TXT
+# -----------------------------
 with open("all_pages.txt", "w", encoding="utf-8") as f:
     for page in sorted(visited):
         f.write(page + "\n")
 
-print(f"Found {len(visited)} pages")
+# -----------------------------
+# Generate sitemap.xml
+# -----------------------------
+urlset = Element(
+    "urlset",
+    xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+)
+
+today = datetime.now().strftime("%Y-%m-%d")
+
+for page in sorted(visited):
+    url = SubElement(urlset, "url")
+
+    loc = SubElement(url, "loc")
+    loc.text = page
+
+    lastmod = SubElement(url, "lastmod")
+    lastmod.text = today
+
+    changefreq = SubElement(url, "changefreq")
+    changefreq.text = "weekly"
+
+    priority = SubElement(url, "priority")
+
+    if page.rstrip("/") == START_URL.rstrip("/"):
+        priority.text = "1.0"
+    else:
+        priority.text = "0.8"
+
+tree = ElementTree(urlset)
+tree.write(
+    "sitemap.xml",
+    encoding="utf-8",
+    xml_declaration=True
+)
+
+print(f"\nFound {len(visited)} pages")
+print("Saved:")
+print("  ? all_pages.txt")
+print("  ? sitemap.xml")
